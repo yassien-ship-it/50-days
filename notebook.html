@@ -1,0 +1,98 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>كشكولي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo&family=Tajawal&family=Almarai&family=Lalezar&family=Amiri&family=Reem+Kufi&family=Aref+Ruqaa&family=Marhey&family=Changa&family=Caveat&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100vh;height:100dvh;overflow:hidden;font-family:Cairo,sans-serif;background:linear-gradient(135deg,#2b1e66,#0e7c86 55%,#f08a5d)}
+.bar{position:fixed;left:8px;right:8px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;background:#fffffff0;padding:6px;border-radius:18px;box-shadow:0 6px 24px #0004;max-height:35vh;overflow:auto}
+#top{top:8px}#bot{bottom:8px}.hide .bar{display:none}
+button,select,label.b{font:inherit;font-size:14px;border:0;border-radius:12px;padding:7px 10px;background:#eef0ff;color:#221a4d;cursor:pointer}
+button.on{background:linear-gradient(135deg,#6a4cff,#ff5c8a);color:#fff}
+.sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+input[type=color]{width:36px;height:32px;border:0;padding:0;background:none}input[type=range]{width:100px}
+#wrap{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#page{position:absolute;left:0;top:0;width:1200px;height:1700px;transform-origin:0 0;box-shadow:0 12px 50px #0006}canvas{position:absolute;inset:0}
+#ta{position:absolute;display:none;background:#ffffffcc;color:inherit;border:2px dashed #6a4cff;min-width:320px;min-height:90px;line-height:1.4}
+#show{position:fixed;top:8px;left:8px;z-index:6;display:none}.hide #show{display:block}
+#msg{font-weight:bold;color:#6a4cff;width:100%;text-align:center;font-size:13px}
+</style></head><body>
+<div class="bar" id="top"><div id="msg"></div>
+<a href="./"><button>🏠 التحدي</button></a>
+<span id="tools"></span>
+<label class="b">🖼️ صورة<input id="img" type="file" accept="image/*" hidden></label>
+<button id="undo">↩️</button><button id="redo">↪️</button><button id="del">🗑️ المحدد</button><button id="hide">👁️ الورقة بس</button></div>
+<button id="show">☰ القوايم</button>
+<div id="wrap"><div id="page"><canvas id="bg" width="1200" height="1700"></canvas><canvas id="ink" width="1200" height="1700"></canvas><textarea id="ta" dir="auto"></textarea></div></div>
+<div class="bar" id="bot"><span id="sw"></span><input type="color" id="col" value="#1b1b3a">
+<label>الحجم <input type="range" id="size" min="1" max="60" value="4"></label>
+<label>الخط <input type="range" id="fs" min="16" max="160" value="44"></label><select id="font"></select>
+<select id="paper"><option value="lines">مسطّر</option><option value="grid">مربعات</option><option value="dots">نقط</option><option value="blank">سادة</option><option value="cream">كريمي</option><option value="dark">سبورة</option></select>
+<button id="zo">➖</button><button id="fit">ملء</button><button id="zi">➕</button><button id="full">⛶</button>
+<button id="prev">▶</button><b id="num"></b><button id="next">◀</button><button id="add">+ صفحة</button><button id="rm">امسح الصفحة</button><button id="save">💾 حفظ صورة</button></div>
+<script>
+const $=i=>document.getElementById(i),page=$('page'),bg=$('bg').getContext('2d'),ink=$('ink').getContext('2d'),ta=$('ta');
+let book=[{paper:'lines',o:[]}],n=0,tool='pen',sel=null,cur=null,z=1,px=0,py=0,hist=[],fut=[],pen=false,db;
+const P=()=>book[n],copy=()=>P().o.map(o=>({...o,p:o.p&&[...o.p]})),cache={};
+const im=s=>{if(!cache[s]){cache[s]=new Image();cache[s].onload=draw;cache[s].src=s}return cache[s]};
+function draw(){const k=P().paper,d=k=='dark';bg.fillStyle=d?'#173c36':k=='cream'?'#fff5dc':'#fffefb';bg.fillRect(0,0,1200,1700);
+bg.strokeStyle=bg.fillStyle=d?'#ffffff25':'#6a4cff30';bg.lineWidth=2;
+const line=(a,b,c,e)=>{bg.beginPath();bg.moveTo(a,b);bg.lineTo(c,e);bg.stroke()};
+if(k=='lines'||k=='cream'||k=='grid')for(let y=100;y<1700;y+=60)line(0,y,1200,y);
+if(k=='grid')for(let x=60;x<1200;x+=60)line(x,0,x,1700);
+if(k=='dots')for(let y=60;y<1700;y+=50)for(let x=50;x<1200;x+=50)bg.fillRect(x,y,4,4);
+ink.clearRect(0,0,1200,1700);
+for(const o of P().o){if(o.t=='img')bg.drawImage(im(o.src),o.x,o.y,o.w,o.h);else one(o)}
+if(sel){ink.save();ink.strokeStyle='#ff5c8a';ink.lineWidth=3;ink.setLineDash([10,8]);ink.strokeRect(sel.x,sel.y,sel.w,sel.h);ink.fillStyle='#ff5c8a';ink.beginPath();ink.arc(sel.x+sel.w,sel.y+sel.h,18,0,7);ink.fill();ink.restore()}
+$('num').textContent=(n+1)+'/'+book.length;$('paper').value=k}
+function one(o){const c=ink;c.save();c.strokeStyle=c.fillStyle=o.c;c.lineWidth=o.s;c.lineCap=c.lineJoin='round';
+if(o.t=='text'){c.font=`${o.fs}px "${o.f}"`;c.direction=/[\u0600-\u06ff]/.test(o.v)?'rtl':'ltr';c.textBaseline='top';c.textAlign='left';o.v.split('\n').forEach((l,i)=>c.fillText(l,o.x,o.y+i*o.fs*1.4))}
+else if(o.p){if(o.t=='erase')c.globalCompositeOperation='destination-out';if(o.t=='mark'){c.globalAlpha=.35;c.lineWidth=o.s*5}
+c.beginPath();c.moveTo(o.p[0],o.p[1]);for(let i=0;i<o.p.length;i+=3){if(o.t=='pen'){c.beginPath();c.moveTo(o.p[Math.max(0,i-3)],o.p[Math.max(1,i-2)]);c.lineWidth=o.s*o.p[i+2];c.lineTo(o.p[i],o.p[i+1]);c.stroke()}else c.lineTo(o.p[i],o.p[i+1])}
+if(o.t!='pen'){if(o.t=='erase')c.lineWidth=o.s*6;c.stroke()}}
+else{const{x,y,x2,y2}=o;c.beginPath();if(o.t=='rect')c.rect(x,y,x2-x,y2-y);else if(o.t=='oval')c.ellipse((x+x2)/2,(y+y2)/2,Math.abs(x2-x)/2,Math.abs(y2-y)/2,0,0,7);else{c.moveTo(x,y);c.lineTo(x2,y2);if(o.t=='arrow'){const a=Math.atan2(y2-y,x2-x),h=12+o.s*3;for(const d of[-.5,.5]){c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a+d),y2-h*Math.sin(a+d))}}}c.stroke()}c.restore()}
+const save=()=>{if(db)db.transaction('s','readwrite').objectStore('s').put({book,n},1)};
+const mark=()=>{hist.push([n,copy()]);if(hist.length>60)hist.shift();fut=[]};
+function step(a,b){const h=a.pop();if(!h)return;n=h[0];b.push([n,copy()]);P().o=h[1];sel=null;draw();save()}
+const view=()=>page.style.transform=`translate(${px}px,${py}px) scale(${z})`;
+function fit(){z=Math.min(innerWidth/1240,1);if(document.body.classList.contains('hide'))z=innerWidth/1200;px=(innerWidth-1200*z)/2;py=document.body.classList.contains('hide')?0:$('top').offsetHeight+16;view()}
+function zoom(f,cx=innerWidth/2,cy=innerHeight/2){const k=Math.min(5,Math.max(.15,z*f))/z;px=cx-(cx-px)*k;py=cy-(cy-py)*k;z*=k;view()}
+const pts=new Map();let last,drag;const at=e=>[(e.clientX-px)/z,(e.clientY-py)/z];
+$('wrap').onpointerdown=e=>{if(e.target==ta)return;if(ta.style.display=='block'){ta.blur();return}
+e.preventDefault();$('wrap').setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(e.pointerType=='pen')pen=true;
+if(pts.size>1){if(cur){P().o.pop();cur=null;draw()}return}
+last=[e.clientX,e.clientY];if(tool=='hand'||(pen&&e.pointerType=='touch')){drag='pan';return}
+const[x,y]=at(e),c=$('col').value,s=+$('size').value;
+if(tool=='move'){if(sel&&Math.hypot(x-sel.x-sel.w,y-sel.y-sel.h)<40){mark();drag='size';return}
+sel=[...P().o].reverse().find(o=>o.w&&x>=o.x&&x<=o.x+o.w&&y>=o.y&&y<=o.y+o.h)||null;drag=sel?(mark(),'move'):'pan';draw();return}
+if(tool=='text'){ta.value='';Object.assign(ta.style,{display:'block',left:x+'px',top:y+'px',font:`${$('fs').value}px "${$('font').value}"`,color:c});ta.dataset.x=x;ta.dataset.y=y;setTimeout(()=>ta.focus(),0);return}
+mark();cur=['pen','mark','erase'].includes(tool)?{t:tool,c,s,p:[x,y,press(e)]}:{t:tool,c,s,x,y,x2:x,y2:y};P().o.push(cur);drag='draw';draw()};
+const press=e=>e.pointerType=='pen'?.4+e.pressure*1.2:1;
+$('wrap').onpointermove=e=>{if(!pts.has(e.pointerId))return;const old=[...pts.values()];pts.set(e.pointerId,[e.clientX,e.clientY]);
+if(pts.size==2){const now=[...pts.values()],d=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m=a=>[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2],p=m(old),q=m(now);px+=q[0]-p[0];py+=q[1]-p[1];zoom(d(now)/d(old),q[0],q[1]);drag=null;return}
+const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];const[x,y]=at(e);
+if(drag=='pan'){px+=dx;py+=dy;view()}else if(drag=='move'){sel.x+=dx/z;sel.y+=dy/z;draw()}
+else if(drag=='size'){const k=Math.max(40,x-sel.x)/sel.w;sel.w*=k;sel.h*=k;if(sel.fs)sel.fs*=k;draw()}
+else if(drag=='draw'){if(cur.p)cur.p.push(x,y,press(e));else{cur.x2=x;cur.y2=y}draw()}};
+$('wrap').onpointerup=$('wrap').onpointercancel=e=>{pts.delete(e.pointerId);if(!pts.size){drag=cur=null;save()}};
+$('wrap').onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:.9,e.clientX,e.clientY)};
+ta.onblur=()=>{ta.style.display='none';const v=ta.value.trim();if(!v)return;mark();const fs=+$('fs').value,f=$('font').value;ink.font=`${fs}px "${f}"`;
+P().o.push({t:'text',v,f,fs,c:$('col').value,x:+ta.dataset.x,y:+ta.dataset.y,w:Math.max(...v.split('\n').map(l=>ink.measureText(l).width)),h:v.split('\n').length*fs*1.4});draw();save()};
+function pick(t){tool=t;if(t!='move')sel=null;document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k==t));draw()}
+for(const[k,l]of[['pen','✏️ قلم'],['mark','🖍️ هايلايتر'],['erase','🧽 أستيكة'],['text','🔤 كتابة'],['line','📏'],['arrow','➡️'],['rect','⬜'],['oval','⭕'],['move','🔲 تحديد'],['hand','✋']]){const b=document.createElement('button');b.textContent=l;b.dataset.k=k;b.onclick=()=>pick(k);$('tools').append(b,' ')}
+for(const c of['#1b1b3a','#ffffff','#e63946','#ff8c42','#ffd60a','#2a9d4b','#00a6c8','#3457d5','#7b2cbf','#ff5c8a']){const b=document.createElement('button');b.className='sw';b.style.background=c;b.setAttribute('aria-label',c);b.onclick=()=>$('col').value=c;$('sw').append(b,' ')}
+for(const f of['Cairo','Tajawal','Almarai','Lalezar','Amiri','Reem Kufi','Aref Ruqaa','Marhey','Changa','Caveat','serif','monospace']){$('font').add(new Option(f));document.fonts.load(`20px "${f}"`,'اa').then(()=>draw())}
+$('img').onchange=e=>{const f=e.target.files[0];if(!f)return;const i=new Image();i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+const w=Math.min(700,c.width),h=c.height*w/c.width;mark();sel={t:'img',src:c.toDataURL('image/webp',.85),x:(1200-w)/2,y:Math.max(20,(innerHeight/2-py)/z-h/2),w,h};P().o.push(sel);tool='move';pick('move');save()};i.src=URL.createObjectURL(f);e.target.value=''};
+$('undo').onclick=()=>step(hist,fut);$('redo').onclick=()=>step(fut,hist);
+$('del').onclick=()=>{if(!sel)return;mark();P().o=P().o.filter(o=>o!=sel);sel=null;draw();save()};
+$('hide').onclick=$('show').onclick=()=>{document.body.classList.toggle('hide');fit()};
+$('paper').onchange=e=>{P().paper=e.target.value;draw();save()};
+$('zi').onclick=()=>zoom(1.2);$('zo').onclick=()=>zoom(.83);$('fit').onclick=fit;
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+const go=i=>{n=Math.min(book.length-1,Math.max(0,i));sel=null;draw();save()};
+$('prev').onclick=()=>go(n-1);$('next').onclick=()=>go(n+1);$('add').onclick=()=>{book.splice(n+1,0,{paper:P().paper,o:[]});hist=[];fut=[];go(n+1)};
+$('rm').onclick=()=>{if(confirm('تمسح كل اللي في الصفحة دي؟')){mark();P().o=[];sel=null;draw();save()}};
+$('save').onclick=()=>{const c=document.createElement('canvas');c.width=1200;c.height=1700;const x=c.getContext('2d');sel=null;draw();x.drawImage($('bg'),0,0);x.drawImage($('ink'),0,0);const a=document.createElement('a');a.href=c.toDataURL();a.download='page-'+(n+1)+'.png';a.click()};
+const M=['ابدأ بسطر واحد، والباقي هيكمل 💪','كل صفحة بتقرّبك من حلمك 🎯','ركّز ٢٥ دقيقة وبعدين ارتاح ⏳','اللي بتكتبه بإيدك بيثبت أكتر ✍️'];$('msg').textContent=M[Math.floor(Math.random()*M.length)];
+const r=indexedDB.open('kashkol',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');r.onsuccess=()=>{db=r.result;const g=db.transaction('s').objectStore('s').get(1);g.onsuccess=()=>{if(g.result){({book,n}=g.result);draw()}}};
+pick('pen');fit();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>

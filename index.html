@@ -34,13 +34,28 @@ header{background:linear-gradient(135deg,color-mix(in srgb,var(--a),#000 25%),va
 header,button,.tabs button.active,.core,.sq.done{color:var(--on)}button.y{color:var(--ony)}
 input[type=color]{width:52px;height:36px;vertical-align:middle;border:0;background:none}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.cal>div{padding:6px 0;border-radius:8px;background:var(--bg)}.cal>.hol{background:var(--y);color:var(--ony)}.cal>.now{outline:3px solid var(--a)}#idx label{display:block;text-align:start;padding:3px 0}#lib a{display:block;margin:8px 0;font-weight:700;color:inherit}
+#scene{position:relative;height:190px;border-radius:18px;overflow:hidden;background:#0b1a2a}
+#scene i{position:absolute;display:block}
+.fire i{bottom:14px;left:50%;border-radius:50% 0 50% 50%;transform-origin:50% 70%;rotate:-45deg;animation:flame .7s infinite alternate ease-in-out;mix-blend-mode:screen}
+@keyframes flame{from{scale:1;translate:-50% 0}to{scale:1.18 1.1;translate:-46% -8px}}
+.rain i{top:-20px;width:2px;height:18px;background:#9fd3ff;animation:drop .8s linear infinite}
+@keyframes drop{to{transform:translateY(220px)}}
 </style></head><body><main>
 <div id="gate" style="position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px"><section style="max-width:360px;margin:8vh auto;text-align:center"><h2>🚀 تحدي الـ50 يوم</h2><p><input type="text" id="un" placeholder="اسم المستخدم (إنجليزي)" autocomplete="username" autocapitalize="off" dir="ltr"></p><p><input type="password" id="pw" placeholder="الباسورد" autocomplete="current-password" dir="ltr" style="width:100%;font:inherit;padding:8px;border-radius:10px;border:1px solid #888"></p><button id="in">دخول</button> <button id="new" class="y">حساب جديد</button><p id="gerr" role="alert"></p></section></div>
 
 <header><h1 id="title">تحدي الـ50 يوم 🚀</h1><div>كل صح بتعلّمها بتقرّبك من الكلية اللي نفسك فيها.</div><div class="stats" id="stats"></div></header>
 <small id="sync" role="status">⏳ بنزامن...</small> <button id="now">🔄 زامن دلوقتي</button> <button id="out" hidden>خروج</button>
-<select id="track" aria-label="الشعبة"><option value="o">علمي علوم</option><option value="m">علمي رياضة</option><option value="a">أدبي</option></select><nav><div class="tabs"><button data-t="day">📌 اليوم</button><button data-t="plan">✅ الـ50</button><button data-t="books">🏆 إنجازاتي</button><button data-t="tools">⏱️ التركيز</button><button data-t="faith">🕌 صلاتي</button><button data-t="words">🔤 كلمات</button><button data-t="look">🎨 الشكل</button><button data-t="lib">📚 المنهج</button></div></nav>
+<select id="track" aria-label="الشعبة"><option value="o">علمي علوم</option><option value="m">علمي رياضة</option><option value="a">أدبي</option></select><nav><div class="tabs"><button data-t="day">📌 اليوم</button><button data-t="plan">✅ الـ50</button><button data-t="books">🏆 إنجازاتي</button><button data-t="tools">⏱️ التركيز</button><a href="notebook.html" style="text-decoration:none"><button type="button">📓 كشكولي</button></a><button data-t="focus">🔥 جلسة تركيز</button><button data-t="faith">🕌 صلاتي</button><button data-t="words">🔤 كلمات</button><button data-t="look">🎨 الشكل</button><button data-t="lib">📚 المنهج</button></div></nav>
 <div id="view"></div>
+<div id="focus" hidden><section style="text-align:center">
+<div id="scene" class="fire" aria-hidden="true"></div>
+<div id="fclock" style="font:4rem Lalezar;direction:ltr">25:00</div>
+<p>الوقت بالدقايق <input id="fmin" type="number" min="1" max="600" value="25" inputmode="numeric" style="width:90px;font:inherit;text-align:center;border-radius:10px;padding:6px"></p>
+<button id="fgo" class="y">ابدأ</button> <button id="freset">من الأول</button>
+<p><button data-snd="fire">🔥 نار</button> <button data-snd="rain">🌧️ مطر</button> <button data-snd="off">🔇 من غير صوت</button></p>
+<p>علو الصوت <input id="fvol" type="range" min="0" max="100" value="60"></p>
+<p><small>أو شغّل صوت من جهازك:</small><input id="ffile" type="file" accept="audio/*"></p>
+<audio id="faud" loop></audio></section></div>
 <div id="tools" hidden><section style="text-align:center"><h3>🌳 شجرة مذاكرتك النهارده</h3><svg id="tree" viewBox="0 0 200 180" width="100%" style="max-width:280px" role="img" aria-label="شجرة المذاكرة"></svg><div id="treeText"></div></section>
 <section><h3>⏱️ تايمر التركيز</h3><div id="clock">50:00</div><button data-m="50">مذاكرة 50</button><button data-m="25">مذاكرة 25</button><button data-m="10">راحة 10</button><button class="y" id="go">ابدأ</button></section>
 <section><h3>🎲 قرعة الحماس</h3><p id="quote">دوس وخد دفعتك.</p><button class="y" id="spin">اسحب جملة</button></section></div>
@@ -127,7 +142,7 @@ try{let qs=S.q[id];if(!qs){const ai=await window.claude?.use('sample');if(!ai)th
 box.textContent='';const ans=[];qs.forEach((q,i)=>{el('h3',(i+1)+'. '+q.q,box);const why=[];q.o.forEach((o,j)=>{const b=el('button',o,box);b.onclick=()=>{if(ans[i]!==undefined)return;ans[i]=j==q.a?1:0;if(j!=q.a)miss(q);b.className=j==q.a?'y':'on';el('p',(j==q.a?'✅ صح. ':'❌ الصح: '+q.o[q.a]+'. ')+q.why,why[0]);
 if(Object.keys(ans).length==qs.length){const s=ans.reduce((a,v)=>a+v,0),k=key(d),t=d==from?'day':'rev';S.score[k]=S.score[k]||{};S.score[k][t]=Math.max(S.score[k][t]||0,s);save();stats();el('h2',`درجتك ${s} من ${qs.length}`,box)}}});why[0]=el('div','',box)});el('small','الأسئلة من الذكاء الاصطناعي، راجع أي إجابة تشك فيها في كتابك.',box)}
 catch(e){box.textContent='الأسئلة مش متاحة دلوقتي. اقفل الكتاب واكتب من ذاكرتك 5 نقط من كل درس وصحّحها: '+lessons}btn.disabled=false}
-function view(){const v=$('#view');v.innerHTML='';stats();['tools','faith','words','smart','look','lib'].forEach(k=>$('#'+k).hidden=tab!=k);document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('active',b.dataset.t==tab));
+function view(){const v=$('#view');v.innerHTML='';stats();['focus','tools','faith','words','smart','look','lib'].forEach(k=>$('#'+k).hidden=tab!=k);document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('active',b.dataset.t==tab));
 if(tab=='day'){const d=sel,i=info(d),open=d<=now();const s=el('section','',v);el('h2',`اليوم ${d+1} — ${new Date(+START+d*864e5+36e5*12).toLocaleDateString('ar-EG',{day:'numeric',month:'long'})}`,s);
 el('small',`المطلوب ${i.th} ساعات. خد 10 دقايق راحة بعد كل 50 دقيقة.`+(open?'':' اليوم ده لسه مفتحش، دي معاينة.'),s);
 s.insertAdjacentHTML('beforeend',`<div class="bar"><i style="width:${i.pc}%"></i></div>`);
@@ -221,4 +236,37 @@ tr(box){const i=field(box,'');i.placeholder='اكتب كلمة أو جملة، �
 week(box){const l=(S.wrong||[]).slice(0,10);el('p',l.length?`عندك ${S.wrong.length} سؤال غلط. حلهم كل أسبوع، واللي تحله صح بيتشال.`:'مفيش أغلاط متسجلة لسه.',box);const drop=q=>{S.wrong=S.wrong.filter(x=>x.q!=q.q);save()};l.forEach(q=>{if(!q.o)return openQ(q,box,()=>drop(q));el('h3',q.q,box);const out=document.createElement('p');q.o.forEach((o,j)=>btn(o,box,()=>{if(out.textContent)return;out.textContent=j==q.a?'✅ صح':'❌ الصح: '+q.o[q.a]+'. '+q.why;if(j==q.a)drop(q)}));box.append(out)})},
 hard(box){const t=document.createElement('textarea');t.placeholder='اكتب السؤال الصعب هنا';box.append(t);el('small','أو صوّره:',box);const f=document.createElement('input');f.type='file';f.accept='image/*';box.append(f);const out=document.createElement('p');out.className='pre';btn('حلّهولي',box,b=>(t.value||f.files[0])&&busy(b,out,async()=>{const o={cache:false,onText:x=>out.textContent=x.text};if(f.files[0])o.images=[f.files[0]];await(await ai())('انت مدرس ثانوية عامة مصرية. حل السؤال خطوة خطوة بالعربية وبدون markdown، وفي الآخر اكتب الفكرة اللي أفتكرها. '+t.value,o)}));box.append(out)}};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const box=$('#sb');box.textContent='';V[b.dataset.s](box)});
-</script></body></html>
+</script><script>
+(()=>{const q=i=>document.getElementById(i),scene=q('scene'),aud=q('faud');
+function draw(k){scene.className=k;scene.textContent='';
+const add=c=>{const e=document.createElement('i');e.style.cssText=c;scene.append(e)};
+if(k=='fire')[[120,'#d7301f',0],[95,'#f26a1b',.2],[70,'#ff9f1c',.4],[45,'#ffd23f',.1],[24,'#fff3b0',.3]].forEach(([z,c,d])=>add(`width:${z}px;height:${z}px;background:${c};animation-delay:-${d}s`));
+else for(let n=0;n<60;n++)add(`left:${Math.random()*100}%;animation-delay:-${Math.random()}s;opacity:${.3+Math.random()*.7}`)}
+let ctx,gain,src,tick;const vol=()=>q('fvol').value/100;
+function hush(){clearInterval(tick);if(src){src.stop();src=null}aud.pause()}
+function play(k){hush();if(k=='off')return;draw(k);
+ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+if(!gain){gain=ctx.createGain();gain.connect(ctx.destination)}gain.gain.value=vol();
+const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate),d=buf.getChannelData(0);let l=0;
+for(let i=0;i<d.length;i++){const w=Math.random()*2-1;if(k=='fire'){l=(l+.02*w)/1.02;d[i]=l*2.5}else d[i]=w*.25}
+src=ctx.createBufferSource();src.buffer=buf;src.loop=true;
+const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=k=='fire'?600:2500;src.connect(f);f.connect(gain);src.start();
+tick=setInterval(()=>{if(Math.random()>(k=='fire'?.35:.8))return;const b=ctx.createBuffer(1,ctx.sampleRate*.02,ctx.sampleRate),x=b.getChannelData(0);
+for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,4)*(k=='fire'?Math.random():.25);
+const c=ctx.createBufferSource();c.buffer=b;c.connect(gain);c.start()},90)}
+document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>play(b.dataset.snd));
+q('fvol').oninput=()=>{if(gain)gain.gain.value=vol();aud.volume=vol()};
+q('ffile').onchange=e=>{const f=e.target.files[0];if(!f)return;hush();aud.src=URL.createObjectURL(f);aud.volume=vol();aud.play()};
+const total=()=>Math.min(600,Math.max(1,+q('fmin').value||25))*60;
+let left=total(),end=0,t=0,lock;
+const show=()=>q('fclock').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+function stop(){clearInterval(t);end=0;q('fgo').textContent='ابدأ';lock&&lock.release().catch(()=>{});lock=null}
+function beep(){ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();[0,.4,.8].forEach(w=>{const o=ctx.createOscillator();o.frequency.value=880;o.connect(ctx.destination);o.start(ctx.currentTime+w);o.stop(ctx.currentTime+w+.25)})}
+q('fgo').onclick=async()=>{if(end){stop();return}if(!left)left=total();end=Date.now()+left*1000;q('fgo').textContent='وقّف';
+ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
+t=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));show();if(!left){stop();hush();beep();q('fclock').textContent='خلصت 🎉'}},250);
+try{lock=await navigator.wakeLock.request('screen')}catch(e){}};
+q('freset').onclick=q('fmin').onchange=()=>{stop();left=total();show()};
+draw('fire')})();
+</script>
+</body></html>
